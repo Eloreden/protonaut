@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -241,12 +242,34 @@ func (cm *CompanionManager) LaunchCompanionsFor(appId string) int {
 	return started
 }
 
+// companionEnv è l'ambiente dell'app senza DOTNET_ROOT e varianti
+// (DOTNET_ROOT_X64, DOTNET_ROOT(x86), ...). Se sull'host è installato .NET per
+// Linux, Wine passa la variabile ai companion e l'apphost di Windows
+// (es. HunterPie.exe) cerca hostfxr.dll in Z:\home\...\.dotnet invece che nel
+// .NET del prefisso: "the required library hostfxr.dll could not be found".
+func companionEnv() []string {
+	env := []string{}
+	for _, kv := range os.Environ() {
+		if strings.HasPrefix(kv, "DOTNET_ROOT") {
+			continue
+		}
+		env = append(env, kv)
+	}
+	return env
+}
+
 // launch esegue protontricks-launch in background e aspetta la fine.
 func (cm *CompanionManager) launch(appId, exePath string) {
-	cmd := exec.Command("protontricks-launch", "--no-bwrap", "--appid", appId, exePath)
+	args := []string{"--no-bwrap"}
+	if cm.scanner.CompatToolNeedsNoRuntime(appId) {
+		args = append(args, "--no-runtime")
+	}
+	args = append(args, "--appid", appId, exePath)
+	cmd := exec.Command("protontricks-launch", args...)
 	// Esplicito: dentro l'AppImage la cwd dell'app è $APPDIR/usr (serve a WebKit),
 	// che il companion non deve ereditare. Molti tool si aspettano la propria cartella.
 	cmd.Dir = filepath.Dir(exePath)
+	cmd.Env = companionEnv()
 	cmd.Stdout = nil
 	cmd.Stderr = nil
 	_ = cmd.Run()
