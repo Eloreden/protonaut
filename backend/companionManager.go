@@ -264,11 +264,14 @@ func (cm *CompanionManager) launch(appId, exePath string) {
 	if cm.scanner.CompatToolNeedsNoRuntime(appId) {
 		args = append(args, "--no-runtime")
 	}
-	args = append(args, "--appid", appId, exePath)
+	// exePath resta la chiave dei "già lanciati"; si lancia l'eseguibile vero.
+	realExe := resolveCompanionExe(exePath)
+	args = append(args, "--appid", appId, realExe)
+	args = append(args, companionArgs(realExe)...)
 	cmd := exec.Command("protontricks-launch", args...)
 	// Esplicito: dentro l'AppImage la cwd dell'app è $APPDIR/usr (serve a WebKit),
 	// che il companion non deve ereditare. Molti tool si aspettano la propria cartella.
-	cmd.Dir = filepath.Dir(exePath)
+	cmd.Dir = filepath.Dir(realExe)
 	cmd.Env = companionEnv()
 	cmd.Stdout = nil
 	cmd.Stderr = nil

@@ -14,7 +14,7 @@ Protonaut doesn't launch your games — Steam already does that. Instead, it sit
 - **Cover art** (`backend/coverCache.go`): on first view, resolves the real header image URL via the Steam Store API and caches it to `~/.cache/Protonaut/covers/{appid}.jpg`. This avoids a known issue with the naive CDN URL pattern, which can return a stale/placeholder community-hub image instead of a proper 404.
 - **Favorites** (`backend/favoritesManager.go`): starred games are stored locally in `~/.config/Protonaut/favorites.json`. This is intentional — Steam's own collections are stored in `localconfig.vdf` under hashed IDs that can't be reliably mapped back to an AppID, so favorites are managed entirely by Protonaut instead.
 - **Process detection**: polls `/proc/<pid>/environ` for running processes to find `SteamAppId`, which identifies which game (if any) is currently running under Proton, and displays a "running" badge with its PID.
-- **Companion launch** (`backend/companionManager.go`): companions are configured per-game in `~/.config/Protonaut/companions.json`. When a paired game is detected as running, its companion is launched automatically (e.g. `protontricks-launch --no-bwrap --appid <id> <exe>`); companions can also be added/removed manually from the UI via a native file picker. Clicking a game's cell launches its companions on demand — handy when automatic launch is disabled.
+- **Companion launch** (`backend/companionManager.go`, `backend/companionLaunch.go`, `backend/compatTool.go`): companions are configured per-game in `~/.config/Protonaut/companions.json`. When a paired game is detected as running, its companion is launched automatically (e.g. `protontricks-launch --no-bwrap --appid <id> <exe>`, plus `--no-runtime` for Proton builds without a runtime, Squirrel launcher resolution and per-app arguments, see [Known issues](#known-issues-with-companions)); companions can also be added/removed manually from the UI via a native file picker. Clicking a game's cell launches its companions on demand — handy when automatic launch is disabled.
 - **Settings** (`backend/settingsManager.go`): global preferences are stored in `~/.config/Protonaut/settings.json` and edited from the gear icon in the header. Toggles cover automatic game detection, automatic companion launch, and "start on boot".
 - **Start on boot** (`backend/autostart.go`): when enabled, writes an XDG autostart entry to `~/.config/autostart/protonaut.desktop`. For AppImage installs it records the real `$APPIMAGE` path and re-syncs it on every startup, so autostart keeps working even though the AppImage's filename changes with each version.
 - **Updates** (`backend/updater.go`): checks the GitHub Releases API and compares the running version against the latest tag. AppImage installs can update in place from the app (via `appimageupdatetool`, delta download over zsync); package-manager installs (AUR) are pointed to the system updater instead. The install type is detected at runtime through `$APPIMAGE`, so a single build behaves correctly in both cases.
@@ -87,6 +87,39 @@ The built binary is placed in `build/bin/`.
 
 - **AppImage** — open Settings (gear icon) and use **Check** / **Update now**. Updating requires [AppImageUpdate](https://github.com/AppImage/AppImageUpdate) (bundled with AppImageLauncher); it downloads only the delta and replaces the file in place, so it works even though the filename changes between versions. Without it, the app shows the available version and links to the release.
 - **AUR** — update through your package manager as usual (e.g. `yay -Syu` / Octopi). As a `-git` VCS package it always builds from the latest commit.
+
+## Known issues with companions
+
+### Wand (formerly WeMod) opens with a black window
+
+**Symptom:** Wand starts, its window stays black or empty (sometimes the UI flashes for a moment), and nothing else happens.
+
+**Cause:** a Wine bug, not a Protonaut one. Wand's UI ships two web fonts (the "Artex" headline font, weights 400 and 500) whose `name` table has a family name of `"."` and an *empty* subfamily name (nameID 2). When Chromium hands these fonts to DirectWrite, Wine's `DWrite.dll` dereferences a null string while reading the empty name and the renderer process dies with an access violation (`0xC0000005`), so the page is never painted.
+
+- Fixed upstream in Wine **11.5** by [`8adc2570` "dwrite: Handle zero-length name strings"](https://gitlab.winehq.org/wine/wine/-/commit/8adc2570) ([WineHQ bug 59542](https://bugs.winehq.org/show_bug.cgi?id=59542)).
+- Not present in Wine 11.0, which every Proton 11 build is based on. As of December 2026 Valve's `proton_11.0`, `experimental_11.0` and `bleeding-edge` Wine branches don't carry it either, nor do `proton-cachyos` 11.0 and GE-Proton 11.
+
+**Workaround:** start Wand with Chromium's `--disable-remote-fonts` switch, so it never loads its bundled web fonts. The UI then uses fallback system fonts. Protonaut does this automatically for `Wand.exe` / `WeMod.exe` companions; by hand:
+
+```bash
+protontricks-launch --no-bwrap --appid <appid> <path-to-Wand>/Wand.exe --disable-remote-fonts
+```
+
+### Squirrel apps (Wand, …) and where to install them
+
+Wand installs with Squirrel: `Update.exe` and a small `Wand.exe` launcher, plus the real app in `app-<version>\`. The launcher starts the real app and exits immediately, so Protonaut resolves the configured launcher to the newest `app-<version>\<name>.exe` and launches (and tracks) that one. This keeps working across Wand's own updates.
+
+Wand doesn't have to live inside a game's prefix. Like HunterPie, it can sit in a regular folder (e.g. `~/Documenti/Wand`, by copying the prefix's `AppData/Local/Wand` there) and be paired with several games: Protonaut launches it inside each game's prefix. When Wand is outside a prefix, Protonaut also passes `--user-data-dir=<Wand folder>\UserData`, so login and settings are shared instead of living in `AppData\Roaming\Wand` of every prefix. Each game prefix still needs .NET Framework (see below), because Wand's helper process runs inside it.
+
+### Wand needs .NET Framework 4.7.1+ in the game's prefix
+
+Wand checks the version of `Microsoft.NET\Framework64\v4.0.30319\mscorlib.dll` at startup, and its helper process (`WandAuxiliaryService.exe`) is a .NET Framework program. Proton prefixes ship Wine Mono instead, so .NET Framework has to be installed into the **game's** prefix (Wand must live in the same prefix as the game to attach to it).
+
+In Proton prefixes, `protontricks <appid> dotnet48` can fail with `FDICopy failed` / error `1603`: Proton creates some files under `windows\Microsoft.NET\Framework*\v4.0.30319` (`fusion.dll`, `diasymreader.dll`, `ngen.exe`) as symlinks into the read-only Proton install, and the .NET installer aborts when it can't overwrite them. Replacing those symlinks with regular copies before installing fixes it.
+
+### `protontricks` fails with `--print-steam-runtime-library-paths`
+
+Since a Steam client update in December 2026, `ubuntu12_32/steam-runtime/run.sh` is a stub that no longer supports `--print-steam-runtime-library-paths`. Protontricks 1.14.1 calls it for Proton builds that don't declare a runtime (`require_tool_appid` missing from `toolmanifest.vdf`, e.g. `proton-cachyos-native`) and crashes with `CalledProcessError ... returned non-zero exit status 2`. Protonaut detects these builds and adds `--no-runtime` automatically; by hand, pass `--no-runtime` to `protontricks` / `protontricks-launch`.
 
 ## Development
 
