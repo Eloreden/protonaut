@@ -6,6 +6,8 @@ import {
     AddCompanion,
     RemoveCompanion,
     SelectCompanionExe,
+    SelectCompanionSetup,
+    InstallCompanion,
     GetMonitors,
     GetCoverImage,
     SetFavorite,
@@ -43,6 +45,7 @@ export default function App() {
     const [currentMonitor, setCurrentMonitor] = useState(null);
     const [settings, setSettings] = useState({ autoLaunchCompanions: true, autoDetectGames: true, startOnBoot: false, language: '' });
     const [showSettings, setShowSettings] = useState(false);
+    const [showInstall, setShowInstall] = useState(false);
     const [update, setUpdate] = useState(null); // UpdateStatus dal backend
     const intervalRef = useRef(null);
     const lang = resolveLanguage(settings.language);
@@ -161,6 +164,11 @@ export default function App() {
                         </button>
                     )}
                     <button
+                        className="header-install-btn"
+                        onClick={() => setShowInstall(true)}
+                        title={t('install.title')}
+                    >{t('header.install')}</button>
+                    <button
                         className={`settings-gear${showSettings ? ' settings-gear--active' : ''}${update?.updateAvailable ? ' settings-gear--dot' : ''}`}
                         onClick={() => setShowSettings(s => !s)}
                         title={t('header.settings')}
@@ -168,6 +176,8 @@ export default function App() {
                     >⚙</button>
                 </div>
             </header>
+
+            {showInstall && <InstallCompanionModal onClose={() => setShowInstall(false)} />}
 
             {showSettings ? (
                 <SettingsPage settings={settings} onChange={saveSettings}
@@ -334,6 +344,47 @@ function GameCard({ game, runningIds, runningProcs, companions, onOpenModal, onR
     );
 }
 
+// Tendina con lo stile dell'app: il <select> nativo apre il menu del tema GTK,
+// che in WebKitGTK non segue i colori della pagina (testo bianco su bianco).
+function Dropdown({ value, options, onChange, ariaLabel }) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef(null);
+    const current = options.find(o => o.value === value) || options[0];
+
+    useEffect(() => {
+        if (!open) return;
+        const close = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+        const esc = e => { if (e.key === 'Escape') setOpen(false); };
+        document.addEventListener('mousedown', close);
+        document.addEventListener('keydown', esc);
+        return () => {
+            document.removeEventListener('mousedown', close);
+            document.removeEventListener('keydown', esc);
+        };
+    }, [open]);
+
+    return (
+        <div className="dropdown" ref={ref}>
+            <button type="button" className="setting-select dropdown-toggle" aria-label={ariaLabel}
+                aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                <span>{current.label}</span>
+                <span className="dropdown-arrow">▾</span>
+            </button>
+            {open && (
+                <ul className="dropdown-menu" role="listbox">
+                    {options.map(o => (
+                        <li key={o.value} role="option" aria-selected={o.value === value}
+                            className={'dropdown-item' + (o.value === value ? ' dropdown-item--active' : '')}
+                            onClick={() => { onChange(o.value); setOpen(false); }}>
+                            {o.label}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 function SettingsPage({ settings, onChange, update, onCheckUpdate }) {
     const t = useT();
     const toggle = (key) => onChange({ ...settings, [key]: !settings[key] });
@@ -350,15 +401,13 @@ function SettingsPage({ settings, onChange, update, onCheckUpdate }) {
                         <div className="setting-label">{t('settings.language')}</div>
                         <div className="setting-hint">{t('settings.languageHint')}</div>
                     </div>
-                    <select
-                        className="setting-select"
+                    <Dropdown
                         value={settings.language || ''}
-                        onChange={e => onChange({ ...settings, language: e.target.value })}
-                        aria-label={t('settings.language')}
-                    >
-                        <option value="">{t('settings.languageAuto')}</option>
-                        {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
-                    </select>
+                        onChange={v => onChange({ ...settings, language: v })}
+                        ariaLabel={t('settings.language')}
+                        options={[{ value: '', label: t('settings.languageAuto') },
+                            ...LANGUAGES.map(l => ({ value: l.code, label: l.label }))]}
+                    />
                 </div>
                 <SettingRow
                     label={t('settings.autoDetect')}
@@ -381,6 +430,68 @@ function SettingsPage({ settings, onChange, update, onCheckUpdate }) {
             </div>
 
             <p className="settings-note">{t('settings.note')}</p>
+        </div>
+    );
+}
+
+// Installer dei companion: esegue un setup in un prefisso temporaneo e copia
+// il programma in ~/Documenti, fuori dai prefissi dei giochi.
+function InstallCompanionModal({ onClose }) {
+    const t = useT();
+    const [step, setStep] = useState(null);     // chiave del passo in corso
+    const [result, setResult] = useState(null); // { ok, dirs, exes } | { ok: false, error }
+    const active = useRef(false); // gli eventi possono arrivare dopo la promise
+    const installing = step !== null;
+
+    useEffect(() => EventsOn('install:progress', s => {
+        if (active.current) setStep(s);
+    }), []);
+
+    const install = () => {
+        setResult(null);
+        SelectCompanionSetup()
+            .then(path => {
+                if (!path) return;
+                active.current = true;
+                setStep('install.step.prefix');
+                return InstallCompanion(path).then(r => setResult({ ok: true, ...r }));
+            })
+            .catch(err => setResult({ ok: false, error: String(err) }))
+            .finally(() => { active.current = false; setStep(null); });
+    };
+
+    return (
+        <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !installing && onClose()}>
+            <div className="modal">
+                <div className="modal-header">
+                    <span className="modal-title">{t('install.title')}</span>
+                    <button className="modal-close" onClick={onClose} disabled={installing}>✕</button>
+                </div>
+                <div className="modal-body">
+                    <p className="modal-hint">{t('install.hint')}</p>
+                    {installing && <div className="update-msg">⏳ {t(step)}</div>}
+                    {installing && step === 'install.step.setup' && (
+                        <p className="modal-hint">{t('install.closeApp')}</p>
+                    )}
+                    {result && result.ok && (
+                        <div className="update-msg update-msg--done">
+                            {t('install.done')}
+                            {result.dirs.map(d => <div key={d}><code>{d}</code></div>)}
+                            {result.exes.length > 0 && <>
+                                <div className="install-exes-label">{t('install.exes')}</div>
+                                {result.exes.map(e => <div key={e}><code>{e}</code></div>)}
+                            </>}
+                        </div>
+                    )}
+                    {result && !result.ok && <div className="update-msg update-msg--error">{result.error}</div>}
+                </div>
+                <div className="modal-footer">
+                    <button className="modal-btn modal-btn--cancel" onClick={onClose} disabled={installing}>{t('modal.close')}</button>
+                    <button className="modal-btn modal-btn--browse" onClick={install} disabled={installing}>
+                        {installing ? t('install.installing') : t('install.choose')}
+                    </button>
+                </div>
+            </div>
         </div>
     );
 }

@@ -29,6 +29,8 @@ export function GetVersion():Promise<string>;
 
 export function Greet(arg1:string):Promise<string>;
 
+export function InstallCompanion(arg1:string):Promise<models.CompanionInstallResult>;
+
 export function LaunchCompanions(arg1:string):Promise<number>;
 
 export function OpenReleaseURL(arg1:string):Promise<void>;
@@ -38,6 +40,8 @@ export function RemoveCompanion(arg1:string,arg2:string):Promise<void>;
 export function RestartApp():Promise<void>;
 
 export function SelectCompanionExe():Promise<string>;
+
+export function SelectCompanionSetup():Promise<string>;
 
 export function SetFavorite(arg1:string,arg2:boolean):Promise<void>;
 

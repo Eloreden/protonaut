@@ -204,6 +204,27 @@ func (a *App) SelectCompanionExe() (string, error) {
 	return path, err
 }
 
+// SelectCompanionSetup apre il file picker per scegliere il setup di un companion.
+func (a *App) SelectCompanionSetup() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: backend.T("dialog.selectSetup"),
+		Filters: []runtime.FileFilter{
+			{DisplayName: backend.T("dialog.setupOrPackage"), Pattern: "*.exe;*.nupkg"},
+			{DisplayName: backend.T("dialog.windowsExe"), Pattern: "*.exe"},
+			{DisplayName: backend.T("dialog.allFiles"), Pattern: "*"},
+		},
+	})
+}
+
+// InstallCompanion esegue il setup scelto in un prefisso temporaneo e copia
+// il programma installato in ~/Documenti (un .nupkg viene solo estratto). Il passo corrente arriva al frontend
+// con l'evento "install:progress".
+func (a *App) InstallCompanion(setupPath string) (models.CompanionInstallResult, error) {
+	return a.scanner.InstallCompanion(setupPath, func(step string) {
+		runtime.EventsEmit(a.ctx, "install:progress", step)
+	})
+}
+
 // GetSettings restituisce le preferenze globali correnti.
 func (a *App) GetSettings() models.Settings {
 	return a.settingsManager.GetSettings()

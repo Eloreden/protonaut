@@ -68,3 +68,9 @@ type ProtonProcess struct {
 	Cmdline   string `json:"cmdline"`   // riga di comando completa
 	IsGameExe bool   `json:"isGameExe"` // euristica: vero .exe del gioco sotto Proton (non helper Wine/Steam)
 }
+
+// CompanionInstallResult = esito dell'installer dei companion.
+type CompanionInstallResult struct {
+	Dirs []string `json:"dirs"` // cartelle create in ~/Documenti
+	Exes []string `json:"exes"` // eseguibili trovati, da aggiungere come companion
+}

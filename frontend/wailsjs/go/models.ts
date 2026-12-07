@@ -29,6 +29,20 @@ export namespace backend {
 
 export namespace models {
 	
+	export class CompanionInstallResult {
+	    dirs: string[];
+	    exes: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CompanionInstallResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.dirs = source["dirs"];
+	        this.exes = source["exes"];
+	    }
+	}
 	export class Game {
 	    appId: string;
 	    name: string;
