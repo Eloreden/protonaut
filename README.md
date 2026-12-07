@@ -16,6 +16,7 @@ Protonaut doesn't launch your games — Steam already does that. Instead, it sit
 - **Process detection**: polls `/proc/<pid>/environ` for running processes to find `SteamAppId`, which identifies which game (if any) is currently running under Proton, and displays a "running" badge with its PID.
 - **Companion launch** (`backend/companionManager.go`, `backend/companionLaunch.go`, `backend/compatTool.go`): companions are configured per-game in `~/.config/Protonaut/companions.json`. When a paired game is detected as running, its companion is launched automatically (e.g. `protontricks-launch --no-bwrap --appid <id> <exe>`, plus `--no-runtime` for Proton builds without a runtime, Squirrel launcher resolution and per-app arguments, see [Known issues](#known-issues-with-companions)); companions can also be added/removed manually from the UI via a native file picker. Clicking a game's cell launches its companions on demand — handy when automatic launch is disabled.
 - **Companion installer** (`backend/companionInstaller.go`): the **+ Install companion** button in the header asks for a Windows setup and runs it in a temporary Proton prefix (`~/.cache/Protonaut/companion-setup-*`, deleted afterwards), using Steam's default Proton or the first custom Proton found. When the setup is done (if it opens the program at the end, close it), Protonaut copies the folders the setup created in `AppData\Local`, `Program Files` and `Program Files (x86)` to `~/Documents/<name>` (your XDG documents folder) and lists the executables found. No game prefix is touched: add the `.exe` to the games you want with **+ Companion**, like HunterPie. Running it again on an existing folder overwrites the program files and keeps anything else (e.g. user data). Setups that also need registry keys or files outside those folders won't work this way. A Squirrel package (`.nupkg`, e.g. `WeMod-11.6.0-full.nupkg`) is extracted instead of run: its `lib/<framework>/` goes to `~/Documents/<id>/app-<version>/`, without `Update.exe`, so the app can't update itself; add `app-<version>/<name>.exe` as the companion.
+- **.NET Framework per prefix** (`backend/dotnetSetup.go`): the companion window of a game checks whether its prefix has Microsoft's .NET Framework 4.7.1+ and can install 4.8 into it (see Troubleshooting).
 - **Settings** (`backend/settingsManager.go`): global preferences are stored in `~/.config/Protonaut/settings.json` and edited from the gear icon in the header. Toggles cover automatic game detection, automatic companion launch, and "start on boot".
 - **Start on boot** (`backend/autostart.go`): when enabled, writes an XDG autostart entry to `~/.config/autostart/protonaut.desktop`. For AppImage installs it records the real `$APPIMAGE` path and re-syncs it on every startup, so autostart keeps working even though the AppImage's filename changes with each version.
 - **Updates** (`backend/updater.go`): checks the GitHub Releases API and compares the running version against the latest tag. AppImage installs can update in place from the app (via `appimageupdatetool`, delta download over zsync); package-manager installs (AUR) are pointed to the system updater instead. The install type is detected at runtime through `$APPIMAGE`, so a single build behaves correctly in both cases.
@@ -30,6 +31,7 @@ Protonaut doesn't launch your games — Steam already does that. Instead, it sit
 - Automatic companion tool launch tied to the detected running game
 - Manual companion management (add/remove) per game, plus click-to-launch on demand
 - Companion installer: runs a Windows setup you pick in a temporary prefix and copies the program to `~/Documents`, outside every game
+- One-click .NET Framework 4.8 in a game's prefix, for WeMod, Wand and other .NET companions
 - Settings page: toggle auto-detection, auto-launch, and start-on-boot
 - In-app update check with one-click update for AppImage installs
 - Multi-monitor DPI/fractional-scaling awareness
@@ -119,9 +121,18 @@ Wand doesn't have to live inside a game's prefix. Like HunterPie, it can sit in 
 
 **Cause:** since 12.61, Wand's helper service (`WandAuxiliaryService.exe`) checks the client asking for an injection before every injection: the Authenticode signature of `Wand.exe`, the signature of the `version.dll` it loaded from `system32`, and Electron fuse / `app.asar` integrity data. Under Proton `system32\version.dll` is Wine's builtin DLL, which has no signature, so the check always fails, wherever Wand is installed. Replacing it with a Microsoft-signed `version.dll` makes the signature checks pass under Wine, but the injection is still refused, so another check also fails under Wine. As of December 2026 there is no fix that leaves Wand untouched; Protonaut does not patch Wand's checks. The older WeMod 11.x client doesn't have these checks.
 
-### Wand needs .NET Framework 4.7.1+ in the game's prefix
+### WeMod / Wand need .NET Framework 4.7.1+ in the game's prefix
 
-Wand checks the version of `Microsoft.NET\Framework64\v4.0.30319\mscorlib.dll` at startup, and its helper process (`WandAuxiliaryService.exe`) is a .NET Framework program. Proton prefixes ship Wine Mono instead, so .NET Framework has to be installed into the **game's** prefix (Wand must live in the same prefix as the game to attach to it).
+Wand checks the version of `Microsoft.NET\Framework64\v4.0.30319\mscorlib.dll` at startup, and the helper process of both WeMod 11 and Wand (`*AuxiliaryService.exe`) is a .NET Framework program. Proton prefixes ship Wine Mono instead, so .NET Framework has to be installed into the **game's** prefix, because the companion runs there.
+
+The companion window of a game (**+ Companion**) shows whether the prefix has .NET Framework 4.8 and, if not, an **Install .NET 4.8** button. With the game closed, Protonaut:
+
+1. downloads the Microsoft installers (`ndp48-x86-x64-allos-enu.exe`, and `dotNetFx40_Full_x86_x64.exe` for its `mscoree.dll`), reusing the winetricks cache when the SHA-256 matches;
+2. replaces the read-only symlinks in `windows\Microsoft.NET\Framework*\v4.0.30319` with copies (see below) and sets the prefix to Windows 7;
+3. runs the 4.8 installer silently with the game's own Proton;
+4. replaces Wine's builtin `mscoree.dll` with Microsoft's (64 and 32 bit), sets `mscoree=native` and `InstallRoot`, and puts the prefix back to Windows 10.
+
+It needs `cabextract` and takes a couple of minutes. A prefix counts as ready when the registry reports .NET ≥ 4.7.1 (`Release` ≥ 461308) and `system32\mscoree.dll` is not Wine's builtin (Wine Mono also writes a `Release` value).
 
 In Proton prefixes, `protontricks <appid> dotnet48` can fail with `FDICopy failed` / error `1603`: Proton creates some files under `windows\Microsoft.NET\Framework*\v4.0.30319` (`fusion.dll`, `diasymreader.dll`, `ngen.exe`) as symlinks into the read-only Proton install, and the .NET installer aborts when it can't overwrite them. Replacing those symlinks with regular copies before installing fixes it.
 

@@ -8,6 +8,8 @@ import {
     SelectCompanionExe,
     SelectCompanionSetup,
     InstallCompanion,
+    GetDotnetReady,
+    InstallDotnet,
     GetMonitors,
     GetCoverImage,
     SetFavorite,
@@ -601,9 +603,70 @@ function SettingRow({ label, hint, checked, onToggle }) {
     );
 }
 
+// Stato di .NET Framework nel prefisso del gioco, con installazione di 4.8
+// (serve a WeMod/Wand e ad altri companion .NET Framework).
+function DotnetSection({ appId, onBusy }) {
+    const t = useT();
+    const [ready, setReady] = useState(null);   // null = sto controllando
+    const [checkError, setCheckError] = useState(null);
+    const [step, setStep] = useState(null);
+    const [result, setResult] = useState(null); // { ok } | { ok: false, error }
+    const active = useRef(false);
+    const installing = step !== null;
+
+    const check = useCallback(() => {
+        GetDotnetReady(appId)
+            .then(r => { setReady(r); setCheckError(null); })
+            .catch(err => { setReady(null); setCheckError(String(err)); });
+    }, [appId]);
+
+    useEffect(check, [check]);
+    useEffect(() => EventsOn('dotnet:progress', s => {
+        if (active.current) setStep(s);
+    }), []);
+    useEffect(() => onBusy(installing), [installing, onBusy]);
+
+    const install = () => {
+        setResult(null);
+        active.current = true;
+        setStep('dotnet.step.download');
+        InstallDotnet(appId)
+            .then(() => setResult({ ok: true }))
+            .catch(err => setResult({ ok: false, error: String(err) }))
+            .finally(() => { active.current = false; setStep(null); check(); });
+    };
+
+    return (
+        <div className="dotnet-section">
+            <div className="dotnet-row">
+                <span className={'dotnet-status' + (ready ? ' dotnet-status--ok' : '')}>
+                    {checkError ? t('dotnet.unknown')
+                        : ready === null ? t('dotnet.checking')
+                        : ready ? t('dotnet.ready') : t('dotnet.missing')}
+                </span>
+                {ready === false && (
+                    <button className="modal-btn modal-btn--browse" onClick={install} disabled={installing}>
+                        {installing ? t('dotnet.installing') : t('dotnet.install')}
+                    </button>
+                )}
+            </div>
+            {checkError && <div className="update-msg update-msg--error">{checkError}</div>}
+            {installing && (
+                <div className="update-msg">{t(step)}<br />{t('dotnet.wait')}</div>
+            )}
+            {result && !result.ok && (
+                <div className="update-msg update-msg--error">{result.error}</div>
+            )}
+            {result?.ok && <div className="update-msg update-msg--done">{t('dotnet.done')}</div>}
+        </div>
+    );
+}
+
 function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
     const t = useT();
     const [browsing, setBrowsing] = useState(false);
+    const [dotnetBusy, setDotnetBusy] = useState(false);
+    const close = () => { if (!dotnetBusy) onClose(); };
 
     const browse = () => {
         setBrowsing(true);
@@ -621,11 +684,11 @@ function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
     };
 
     return (
-        <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && onClose()}>
+        <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && close()}>
             <div className="modal">
                 <div className="modal-header">
                     <span className="modal-title">{t('modal.title', { name: game.name })}</span>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <button className="modal-close" onClick={close} disabled={dotnetBusy}>✕</button>
                 </div>
 
                 <div className="modal-body">
@@ -651,6 +714,8 @@ function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
                         </div>
                     )}
 
+                    <DotnetSection appId={game.appId} onBusy={setDotnetBusy} />
+
                     <p className="modal-hint">
                         {t('modal.hint')}<br />
                         <code>protontricks-launch --no-bwrap --appid {game.appId} &lt;exe&gt;</code>
@@ -658,7 +723,7 @@ function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
                 </div>
 
                 <div className="modal-footer">
-                    <button className="modal-btn modal-btn--cancel" onClick={onClose}>{t('modal.close')}</button>
+                    <button className="modal-btn modal-btn--cancel" onClick={close} disabled={dotnetBusy}>{t('modal.close')}</button>
                     <button className="modal-btn modal-btn--browse" onClick={browse} disabled={browsing}>
                         {browsing ? t('modal.selecting') : t('modal.addExe')}
                     </button>

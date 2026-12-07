@@ -22,6 +22,10 @@ export function GetCoverImage(arg1) {
   return window['go']['main']['App']['GetCoverImage'](arg1);
 }
 
+export function GetDotnetReady(arg1) {
+  return window['go']['main']['App']['GetDotnetReady'](arg1);
+}
+
 export function GetInstalledGames() {
   return window['go']['main']['App']['GetInstalledGames']();
 }
@@ -56,6 +60,10 @@ export function Greet(arg1) {
 
 export function InstallCompanion(arg1) {
   return window['go']['main']['App']['InstallCompanion'](arg1);
+}
+
+export function InstallDotnet(arg1) {
+  return window['go']['main']['App']['InstallDotnet'](arg1);
 }
 
 export function LaunchCompanions(arg1) {
