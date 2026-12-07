@@ -204,6 +204,26 @@ func (a *App) SelectCompanionExe() (string, error) {
 	return path, err
 }
 
+// SelectWandSetup apre il file picker per scegliere il setup di Wand.
+func (a *App) SelectWandSetup() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: backend.T("dialog.selectWandSetup"),
+		Filters: []runtime.FileFilter{
+			{DisplayName: backend.T("dialog.windowsExe"), Pattern: "*.exe"},
+			{DisplayName: backend.T("dialog.allFiles"), Pattern: "*"},
+		},
+	})
+}
+
+// InstallWand installa Wand dal setup scelto nel prefisso del gioco, lo
+// sposta fuori dal prefisso e lo aggiunge come companion. Il passo corrente
+// arriva al frontend con l'evento "wand:progress".
+func (a *App) InstallWand(appId, setupPath string) (models.WandInstallResult, error) {
+	return a.companionManager.InstallWand(appId, setupPath, func(step string) {
+		runtime.EventsEmit(a.ctx, "wand:progress", step)
+	})
+}
+
 // GetSettings restituisce le preferenze globali correnti.
 func (a *App) GetSettings() models.Settings {
 	return a.settingsManager.GetSettings()

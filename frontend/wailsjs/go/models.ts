@@ -149,6 +149,20 @@ export namespace models {
 	        this.releaseNotes = source["releaseNotes"];
 	    }
 	}
+	export class WandInstallResult {
+	    exePath: string;
+	    dotnetReady: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new WandInstallResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.exePath = source["exePath"];
+	        this.dotnetReady = source["dotnetReady"];
+	    }
+	}
 
 }
 

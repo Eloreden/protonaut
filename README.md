@@ -28,6 +28,7 @@ Protonaut doesn't launch your games — Steam already does that. Instead, it sit
 - Live detection of running Proton games via `/proc`
 - Automatic companion tool launch tied to the detected running game
 - Manual companion management (add/remove) per game, plus click-to-launch on demand
+- Wand installer: runs the setup you pick in the game's prefix and moves Wand out of it
 - Settings page: toggle auto-detection, auto-launch, and start-on-boot
 - In-app update check with one-click update for AppImage installs
 - Multi-monitor DPI/fractional-scaling awareness
@@ -108,6 +109,8 @@ protontricks-launch --no-bwrap --appid <appid> <path-to-Wand>/Wand.exe --disable
 ### Squirrel apps (Wand, …) and where to install them
 
 Wand installs with Squirrel: `Update.exe` and a small `Wand.exe` launcher, plus the real app in `app-<version>\`. The launcher starts the real app and exits immediately, so Protonaut resolves the configured launcher to the newest `app-<version>\<name>.exe` and launches (and tracks) that one. This keeps working across Wand's own updates.
+
+**Install Wand from Protonaut:** in a game's companion dialog, **Install Wand** asks for the Wand setup you downloaded, runs it in that game's prefix, closes the Wand the setup starts on its own (black window, see above), moves the install to `~/Documents/Wand` (your XDG documents folder) and its user data to `Wand/UserData` the first time, adds `Wand.exe` as the game's companion, and warns if .NET Framework is missing from the prefix (`backend/wandInstaller.go`).
 
 Wand doesn't have to live inside a game's prefix. Like HunterPie, it can sit in a regular folder (e.g. `~/Documenti/Wand`, by copying the prefix's `AppData/Local/Wand` there) and be paired with several games: Protonaut launches it inside each game's prefix. When Wand is outside a prefix, Protonaut also passes `--user-data-dir=<Wand folder>\UserData`, so login and settings are shared instead of living in `AppData\Roaming\Wand` of every prefix. Each game prefix still needs .NET Framework (see below), because Wand's helper process runs inside it.
 

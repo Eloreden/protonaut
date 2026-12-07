@@ -54,6 +54,10 @@ export function Greet(arg1) {
   return window['go']['main']['App']['Greet'](arg1);
 }
 
+export function InstallWand(arg1, arg2) {
+  return window['go']['main']['App']['InstallWand'](arg1, arg2);
+}
+
 export function LaunchCompanions(arg1) {
   return window['go']['main']['App']['LaunchCompanions'](arg1);
 }
@@ -72,6 +76,10 @@ export function RestartApp() {
 
 export function SelectCompanionExe() {
   return window['go']['main']['App']['SelectCompanionExe']();
+}
+
+export function SelectWandSetup() {
+  return window['go']['main']['App']['SelectWandSetup']();
 }
 
 export function SetFavorite(arg1, arg2) {

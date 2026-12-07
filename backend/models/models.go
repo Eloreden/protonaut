@@ -68,3 +68,9 @@ type ProtonProcess struct {
 	Cmdline   string `json:"cmdline"`   // riga di comando completa
 	IsGameExe bool   `json:"isGameExe"` // euristica: vero .exe del gioco sotto Proton (non helper Wine/Steam)
 }
+
+// WandInstallResult = esito dell'installer di Wand.
+type WandInstallResult struct {
+	ExePath     string `json:"exePath"`     // lanciatore Wand.exe della copia portatile
+	DotnetReady bool   `json:"dotnetReady"` // .NET Framework presente nel prefisso del gioco
+}

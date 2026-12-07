@@ -6,6 +6,8 @@ import {
     AddCompanion,
     RemoveCompanion,
     SelectCompanionExe,
+    SelectWandSetup,
+    InstallWand,
     GetMonitors,
     GetCoverImage,
     SetFavorite,
@@ -493,6 +495,30 @@ function SettingRow({ label, hint, checked, onToggle }) {
 function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
     const t = useT();
     const [browsing, setBrowsing] = useState(false);
+    // Installer di Wand: step = chiave del passo in corso, wand = esito/errore
+    const [wandStep, setWandStep] = useState(null);
+    const [wand, setWand] = useState(null);
+    const installing = wandStep !== null;
+    // gli eventi possono arrivare dopo la fine della promise: si ignorano
+    const wandActive = useRef(false);
+
+    useEffect(() => EventsOn('wand:progress', step => {
+        if (wandActive.current) setWandStep(step);
+    }), []);
+
+    const installWand = () => {
+        setWand(null);
+        SelectWandSetup()
+            .then(path => {
+                if (!path) return;
+                wandActive.current = true;
+                setWandStep('wand.step.setup');
+                return InstallWand(game.appId, path)
+                    .then(res => { setWand({ ok: true, dotnet: res.dotnetReady }); onAdded(); });
+            })
+            .catch(err => setWand({ ok: false, error: String(err) }))
+            .finally(() => { wandActive.current = false; setWandStep(null); });
+    };
 
     const browse = () => {
         setBrowsing(true);
@@ -540,6 +566,15 @@ function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
                         </div>
                     )}
 
+                    {(installing || wand) && (
+                        <div className={'modal-wand' + (wand && !wand.ok ? ' modal-wand--error' : '')}>
+                            {installing && <>⏳ {t(wandStep)}</>}
+                            {wand && wand.ok && <>✓ {t('wand.done')}</>}
+                            {wand && wand.ok && !wand.dotnet && <><br />⚠ {t('wand.noDotnet')}</>}
+                            {wand && !wand.ok && <>✕ {wand.error}</>}
+                        </div>
+                    )}
+
                     <p className="modal-hint">
                         {t('modal.hint')}<br />
                         <code>protontricks-launch --no-bwrap --appid {game.appId} &lt;exe&gt;</code>
@@ -547,8 +582,12 @@ function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
                 </div>
 
                 <div className="modal-footer">
-                    <button className="modal-btn modal-btn--cancel" onClick={onClose}>{t('modal.close')}</button>
-                    <button className="modal-btn modal-btn--browse" onClick={browse} disabled={browsing}>
+                    <button className="modal-btn modal-btn--cancel" onClick={onClose} disabled={installing}>{t('modal.close')}</button>
+                    <button className="modal-btn modal-btn--cancel" onClick={installWand} disabled={installing || browsing}
+                            title={t('wand.installTitle')}>
+                        {t('wand.install')}
+                    </button>
+                    <button className="modal-btn modal-btn--browse" onClick={browse} disabled={browsing || installing}>
                         {browsing ? t('modal.selecting') : t('modal.addExe')}
                     </button>
                 </div>
