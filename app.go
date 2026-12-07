@@ -225,6 +225,19 @@ func (a *App) InstallCompanion(setupPath string) (models.CompanionInstallResult,
 	})
 }
 
+// GetDotnetReady dice se nel prefisso del gioco c'è .NET Framework 4.7.1+.
+func (a *App) GetDotnetReady(appId string) (bool, error) {
+	return a.scanner.DotnetReady(appId)
+}
+
+// InstallDotnet installa .NET Framework 4.8 nel prefisso del gioco. Il passo
+// corrente arriva al frontend con l'evento "dotnet:progress".
+func (a *App) InstallDotnet(appId string) error {
+	return a.scanner.InstallDotnet(appId, func(step string) {
+		runtime.EventsEmit(a.ctx, "dotnet:progress", step)
+	})
+}
+
 // GetSettings restituisce le preferenze globali correnti.
 func (a *App) GetSettings() models.Settings {
 	return a.settingsManager.GetSettings()

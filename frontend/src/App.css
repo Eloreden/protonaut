@@ -653,6 +653,11 @@
 .update-msg--done { color: var(--running-color); }
 .update-msg code { font-size: 12px; user-select: all; }
 .install-exes-label { margin-top: 8px; }
+.dotnet-section { margin: 4px 0 14px; }
+.dotnet-row { display: flex; align-items: center; gap: 12px; }
+.dotnet-status { flex: 1; font-size: 13px; color: #d9a54a; }
+.dotnet-status--ok { color: var(--running-color); }
+.dotnet-row .modal-btn { white-space: nowrap; }
 
 .header-install-btn {
     background: transparent;

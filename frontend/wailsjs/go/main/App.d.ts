@@ -13,6 +13,8 @@ export function GetCompanions():Promise<Record<string, Array<models.Companion>>>
 
 export function GetCoverImage(arg1:string):Promise<string>;
 
+export function GetDotnetReady(arg1:string):Promise<boolean>;
+
 export function GetInstalledGames():Promise<Array<models.Game>>;
 
 export function GetLibraries():Promise<Array<models.Library>>;
@@ -30,6 +32,8 @@ export function GetVersion():Promise<string>;
 export function Greet(arg1:string):Promise<string>;
 
 export function InstallCompanion(arg1:string):Promise<models.CompanionInstallResult>;
+
+export function InstallDotnet(arg1:string):Promise<void>;
 
 export function LaunchCompanions(arg1:string):Promise<number>;
 
