@@ -69,8 +69,8 @@ type ProtonProcess struct {
 	IsGameExe bool   `json:"isGameExe"` // euristica: vero .exe del gioco sotto Proton (non helper Wine/Steam)
 }
 
-// WandInstallResult = esito dell'installer di Wand.
-type WandInstallResult struct {
-	ExePath     string `json:"exePath"`     // lanciatore Wand.exe della copia portatile
-	DotnetReady bool   `json:"dotnetReady"` // .NET Framework presente nel prefisso del gioco
+// CompanionInstallResult = esito dell'installer dei companion.
+type CompanionInstallResult struct {
+	Dirs []string `json:"dirs"` // cartelle create in ~/Documenti
+	Exes []string `json:"exes"` // eseguibili trovati, da aggiungere come companion
 }

@@ -62,14 +62,20 @@ const translations = {
         'modal.selecting': 'Selecting...',
         'modal.addExe': '+ Add exe',
 
-        'wand.install': 'Install Wand',
-        'wand.installTitle': 'Pick the Wand setup: Protonaut installs it in this game\'s prefix, moves it to Documents/Wand and adds it as a companion',
-        'wand.step.setup': 'Wand setup running in the game prefix…',
-        'wand.step.wait': 'Closing the Wand started by the setup…',
-        'wand.step.move': 'Moving Wand to Documents/Wand…',
-        'wand.step.dotnet': 'Checking .NET Framework…',
-        'wand.done': 'Wand installed and added as a companion.',
-        'wand.noDotnet': '.NET Framework 4.8 is missing in this game\'s prefix: Wand will not start without it (see README, "Known issues").',
+        'header.install': '+ Install companion',
+        'install.title': 'Install a companion with Protonaut',
+        'install.hint': 'Pick the setup of a Windows companion (HunterPie, mod managers, trainers…). Protonaut runs it in a temporary Proton prefix and copies the installed program to your Documents folder, outside every game. A Squirrel package (.nupkg) is just extracted, without running anything. Then add its .exe to the games you want with "+ Companion".',
+        'install.choose': 'Choose setup…',
+        'install.installing': 'Installing…',
+        'install.step.prefix': 'Creating a temporary Proton prefix…',
+        'install.step.setup': 'Setup running…',
+        'install.step.copy': 'Copying the program to Documents…',
+        'install.step.unpack': 'Extracting the package to Documents…',
+        'install.closeApp': 'If the program opens at the end of the setup, close it to finish.',
+        'install.done': 'Installed in:',
+        'install.exes': 'Executables to add as companion:',
+
+
     },
     it: {
         'header.games': '{count} giochi',
@@ -127,14 +133,20 @@ const translations = {
         'modal.selecting': 'Seleziona...',
         'modal.addExe': '+ Aggiungi exe',
 
-        'wand.install': 'Installa Wand',
-        'wand.installTitle': 'Scegli il setup di Wand: Protonaut lo installa nel prefisso di questo gioco, lo sposta in Documenti/Wand e lo aggiunge come companion',
-        'wand.step.setup': 'Setup di Wand in corso nel prefisso del gioco…',
-        'wand.step.wait': 'Chiudo il Wand avviato dal setup…',
-        'wand.step.move': 'Sposto Wand in Documenti/Wand…',
-        'wand.step.dotnet': 'Controllo .NET Framework…',
-        'wand.done': 'Wand installato e aggiunto come companion.',
-        'wand.noDotnet': 'Nel prefisso di questo gioco manca .NET Framework 4.8: senza Wand non parte (vedi README, "Known issues").',
+        'header.install': '+ Installa companion',
+        'install.title': 'Installa companion tramite Protonaut',
+        'install.hint': 'Scegli il setup di un companion per Windows (HunterPie, mod manager, trainer…). Protonaut lo esegue in un prefisso Proton temporaneo e copia il programma installato nella cartella Documenti, fuori dai giochi. Un pacchetto Squirrel (.nupkg) viene solo estratto, senza eseguire niente. Poi aggiungi il suo .exe ai giochi che vuoi con "+ Companion".',
+        'install.choose': 'Scegli setup…',
+        'install.installing': 'Installazione…',
+        'install.step.prefix': 'Creo un prefisso Proton temporaneo…',
+        'install.step.setup': 'Setup in corso…',
+        'install.step.copy': 'Copio il programma in Documenti…',
+        'install.step.unpack': 'Estraggo il pacchetto in Documenti…',
+        'install.closeApp': 'Se a fine setup il programma si apre, chiudilo per completare.',
+        'install.done': 'Installato in:',
+        'install.exes': 'Eseguibili da aggiungere come companion:',
+
+
     },
 };
 
