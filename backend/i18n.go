@@ -38,6 +38,8 @@ var translations = map[string]map[string]string{
 		"err.vdfNotFound":           "libraryfolders.vdf not found in any known Steam root",
 		"err.updateAppImageOnly":    "in-app update is only available for the AppImage version",
 		"err.appImageUpdateMissing": "AppImageUpdate not found: install 'appimageupdate' or AppImageLauncher",
+		"err.noGameDir":             "the game folder does not exist",
+		"err.openFolder":            "could not open the folder: xdg-open is missing",
 	},
 	"it": {
 		"dialog.selectCompanion":    "Seleziona companion exe",
@@ -66,6 +68,8 @@ var translations = map[string]map[string]string{
 		"err.vdfNotFound":           "libraryfolders.vdf non trovato in nessuna root Steam nota",
 		"err.updateAppImageOnly":    "l'aggiornamento in-app è disponibile solo per la versione AppImage",
 		"err.appImageUpdateMissing": "AppImageUpdate non trovato: installa 'appimageupdate' o AppImageLauncher",
+		"err.noGameDir":             "la cartella del gioco non esiste",
+		"err.openFolder":            "impossibile aprire la cartella: manca xdg-open",
 	},
 }
 

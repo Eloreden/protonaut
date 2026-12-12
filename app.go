@@ -238,6 +238,25 @@ func (a *App) InstallDotnet(appId string) error {
 	})
 }
 
+// OpenGameFolder apre nel file manager la cartella di installazione del gioco.
+func (a *App) OpenGameFolder(appId string) error {
+	dir, err := a.scanner.GameDir(appId)
+	if err != nil {
+		return err
+	}
+	return backend.OpenFolder(dir)
+}
+
+// OpenPrefixFolder apre nel file manager il prefisso Proton del gioco
+// (…/compatdata/<appId>/pfx, con drive_c e il registro).
+func (a *App) OpenPrefixFolder(appId string) error {
+	pfx, err := a.scanner.GamePrefix(appId)
+	if err != nil {
+		return err
+	}
+	return backend.OpenFolder(pfx)
+}
+
 // GetSettings restituisce le preferenze globali correnti.
 func (a *App) GetSettings() models.Settings {
 	return a.settingsManager.GetSettings()

@@ -18,6 +18,7 @@ const translations = {
         'library.empty': 'No games found.',
         'library.favorites': '★ Favorites',
         'library.all': 'All games',
+        'library.running': 'Running',
 
         'card.launched': '▶ Companions launched',
         'card.alreadyRunning': '● Already running',
@@ -61,6 +62,11 @@ const translations = {
         'modal.close': 'Close',
         'modal.selecting': 'Selecting...',
         'modal.addExe': '+ Add exe',
+        'folders.label': 'Folders:',
+        'folders.game': 'Game',
+        'folders.gameTitle': 'Open the game install folder',
+        'folders.prefix': 'Proton prefix',
+        'folders.prefixTitle': 'Open the game Proton prefix (compatdata/<appid>/pfx, with drive_c)',
 
         'header.install': '+ Install companion',
         'install.title': 'Install a companion with Protonaut',
@@ -102,6 +108,7 @@ const translations = {
         'library.empty': 'Nessun gioco trovato.',
         'library.favorites': '★ Preferiti',
         'library.all': 'Tutti i giochi',
+        'library.running': 'In esecuzione',
 
         'card.launched': '▶ Companion avviati',
         'card.alreadyRunning': '● Già in esecuzione',
@@ -145,6 +152,11 @@ const translations = {
         'modal.close': 'Chiudi',
         'modal.selecting': 'Seleziona...',
         'modal.addExe': '+ Aggiungi exe',
+        'folders.label': 'Cartelle:',
+        'folders.game': 'Gioco',
+        'folders.gameTitle': 'Apri la cartella di installazione del gioco',
+        'folders.prefix': 'Prefisso Proton',
+        'folders.prefixTitle': 'Apri il prefisso Proton del gioco (compatdata/<appid>/pfx, con drive_c)',
 
         'header.install': '+ Installa companion',
         'install.title': 'Installa companion tramite Protonaut',

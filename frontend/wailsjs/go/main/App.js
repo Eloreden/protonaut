@@ -70,6 +70,14 @@ export function LaunchCompanions(arg1) {
   return window['go']['main']['App']['LaunchCompanions'](arg1);
 }
 
+export function OpenGameFolder(arg1) {
+  return window['go']['main']['App']['OpenGameFolder'](arg1);
+}
+
+export function OpenPrefixFolder(arg1) {
+  return window['go']['main']['App']['OpenPrefixFolder'](arg1);
+}
+
 export function OpenReleaseURL(arg1) {
   return window['go']['main']['App']['OpenReleaseURL'](arg1);
 }

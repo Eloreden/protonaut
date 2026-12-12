@@ -37,6 +37,10 @@ export function InstallDotnet(arg1:string):Promise<void>;
 
 export function LaunchCompanions(arg1:string):Promise<number>;
 
+export function OpenGameFolder(arg1:string):Promise<void>;
+
+export function OpenPrefixFolder(arg1:string):Promise<void>;
+
 export function OpenReleaseURL(arg1:string):Promise<void>;
 
 export function RemoveCompanion(arg1:string,arg2:string):Promise<void>;

@@ -20,6 +20,8 @@ import {
     ApplyUpdate,
     RestartApp,
     OpenReleaseURL,
+    OpenGameFolder,
+    OpenPrefixFolder,
 } from '../wailsjs/go/main/App';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 import { I18nContext, LANGUAGES, makeT, resolveLanguage, useT } from './i18n';
@@ -134,8 +136,21 @@ export default function App() {
     );
 
     const runningCount = games.filter(g => runningIds.has(g.appId)).length;
-    const favs = filtered.filter(g => g.favorite);
-    const rest = filtered.filter(g => !g.favorite);
+    // I giochi in esecuzione vanno in una sezione propria in cima, fuori da
+    // preferiti e "tutti i giochi".
+    const running = filtered.filter(g => runningIds.has(g.appId));
+    const favs = filtered.filter(g => g.favorite && !runningIds.has(g.appId));
+    const rest = filtered.filter(g => !g.favorite && !runningIds.has(g.appId));
+    const renderCard = g => (
+        <GameCard key={g.appId} game={g}
+            runningIds={runningIds} runningProcs={runningProcs}
+            companions={companions[g.appId] || []}
+            onOpenModal={() => setCompanionModal({ game: g })}
+            onRemove={(exe) => RemoveCompanion(g.appId, exe).then(refreshCompanions)}
+            onToggleFavorite={toggleFavorite}
+            onLaunch={launchCompanions}
+        />
+    );
 
     return (
         <I18nContext.Provider value={t}>
@@ -204,39 +219,26 @@ export default function App() {
                     <div className="state-msg">{t('library.empty')}</div>
                 )}
 
+                {running.length > 0 && (
+                    <>
+                        <div className="section-label section-label--running">
+                            <span className="pulse-dot" />{t('library.running')}
+                        </div>
+                        <div className="game-grid">{running.map(renderCard)}</div>
+                    </>
+                )}
+
                 {favs.length > 0 && (
                     <>
                         <div className="section-label">{t('library.favorites')}</div>
-                        <div className="game-grid">
-                            {favs.map(g => (
-                                <GameCard key={g.appId} game={g}
-                                    runningIds={runningIds} runningProcs={runningProcs}
-                                    companions={companions[g.appId] || []}
-                                    onOpenModal={() => setCompanionModal({ game: g })}
-                                    onRemove={(exe) => RemoveCompanion(g.appId, exe).then(refreshCompanions)}
-                                    onToggleFavorite={toggleFavorite}
-                                    onLaunch={launchCompanions}
-                                />
-                            ))}
-                        </div>
+                        <div className="game-grid">{favs.map(renderCard)}</div>
                     </>
                 )}
 
                 {rest.length > 0 && (
                     <>
-                        {favs.length > 0 && <div className="section-label">{t('library.all')}</div>}
-                        <div className="game-grid">
-                            {rest.map(g => (
-                                <GameCard key={g.appId} game={g}
-                                    runningIds={runningIds} runningProcs={runningProcs}
-                                    companions={companions[g.appId] || []}
-                                    onOpenModal={() => setCompanionModal({ game: g })}
-                                    onRemove={(exe) => RemoveCompanion(g.appId, exe).then(refreshCompanions)}
-                                    onToggleFavorite={toggleFavorite}
-                                    onLaunch={launchCompanions}
-                                />
-                            ))}
-                        </div>
+                        {(favs.length > 0 || running.length > 0) && <div className="section-label">{t('library.all')}</div>}
+                        <div className="game-grid">{rest.map(renderCard)}</div>
                     </>
                 )}
             </div>
@@ -662,6 +664,34 @@ function DotnetSection({ appId, onBusy }) {
     );
 }
 
+// Apertura nel file manager della cartella del gioco e del prefisso Proton.
+function FolderButtons({ appId }) {
+    const t = useT();
+    const [error, setError] = useState(null);
+
+    const open = (fn) => {
+        setError(null);
+        fn(appId).catch(err => setError(String(err)));
+    };
+
+    return (
+        <div className="folder-section">
+            <div className="folder-row">
+                <span className="folder-label">{t('folders.label')}</span>
+                <button className="modal-btn modal-btn--cancel folder-btn"
+                    onClick={() => open(OpenGameFolder)} title={t('folders.gameTitle')}>
+                    📁 {t('folders.game')}
+                </button>
+                <button className="modal-btn modal-btn--cancel folder-btn"
+                    onClick={() => open(OpenPrefixFolder)} title={t('folders.prefixTitle')}>
+                    🍷 {t('folders.prefix')}
+                </button>
+            </div>
+            {error && <div className="update-msg update-msg--error">{error}</div>}
+        </div>
+    );
+}
+
 function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
     const t = useT();
     const [browsing, setBrowsing] = useState(false);
@@ -697,6 +727,8 @@ function CompanionModal({ game, companions, onClose, onAdded, onRemoved }) {
                         <span className="game-sep">:</span>
                         <span className="game-appid">{game.appId}</span>
                     </div>
+
+                    <FolderButtons appId={game.appId} />
 
                     {/* Lista companion già configurati */}
                     {companions.length > 0 && (

@@ -112,6 +112,13 @@
     color: #4a6580;
 }
 
+.section-label--running {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--running-color);
+}
+
 /* ── Grid wrapper ── */
 .game-grid-wrapper {
     flex: 1;
@@ -835,3 +842,21 @@
     80%  { opacity: 1; }
     100% { opacity: 0; }
 }
+
+/* ── Cartelle del gioco (finestra companion) ── */
+.folder-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.folder-label {
+    font-size: 12px;
+    color: #4a6580;
+    margin-right: 4px;
+}
+.folder-btn {
+    font-size: 13px;
+    padding: 6px 14px;
+}
+.folder-section .update-msg { margin-top: 8px; }
